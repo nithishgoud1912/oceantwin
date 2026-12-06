@@ -176,3 +176,14 @@ def test_current_export_refuses_unmatched_files(workbench):
     out=cat.root/'currents.csv'
     with pytest.raises(ValueError,match='shared timestamp'): export_currents(*files,out)
     assert not out.exists()
+
+
+def test_ocean_filter_requires_all_bounds(workbench):
+    _, client = workbench
+    partial = client.get('/api/ocean/water_temp', params={'lon_min': 70.5})
+    assert partial.status_code == 422
+    assert 'all four bounds' in partial.json()['detail']
+    params = {'lon_min': 70.5, 'lon_max': 71.5, 'lat_min': 10.5, 'lat_max': 11.5}
+    bounded = client.get('/api/ocean/water_temp', params=params)
+    assert bounded.status_code == 200
+    assert [(p['lat'], p['lon']) for p in bounded.json()['data']] == [(11.0, 71.0)]

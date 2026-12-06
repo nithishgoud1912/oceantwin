@@ -155,7 +155,10 @@ class DataCatalog:
                 'valid_cells':int(np.isfinite(v).sum()),'requested_depth':depth})
 
     def ocean_data(self,key,filters,max_points):
-        bbox=[filters[k] for k in ['lon_min','lat_min','lon_max','lat_max']] if all(filters.get(k) is not None for k in ['lon_min','lat_min','lon_max','lat_max']) else None
+        bounds = [filters.get(key) for key in ('lon_min', 'lat_min', 'lon_max', 'lat_max')]
+        if any(value is not None for value in bounds) and not all(value is not None for value in bounds):
+            raise ValueError('Provide all four bounds: lon_min, lat_min, lon_max, lat_max')
+        bbox = bounds if all(value is not None for value in bounds) else None
         f=self.field(key,filters.get('time'),filters.get('depth'),bbox=bbox,budget=max_points); rows=[]
         for k,z in enumerate(f['depths']):
             for j,lat in enumerate(f['latitudes']):
